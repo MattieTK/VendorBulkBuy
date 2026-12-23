@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+The first release on CurseForge. The add-on works the same as 1.0.0.
+
 ## 1.0.0
 
 The first release on its own. This was part of Auction House Profits 0.5.1.

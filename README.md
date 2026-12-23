@@ -2,6 +2,8 @@
 
 Shift-click an item at a merchant to buy any amount, a stack at a time, and see what it cost in total.
 
+![Type 200 and it buys 200, a stack at a time, then says what they cost](media/feature.png)
+
 The folder players install is [`VendorBulkBuy/`](VendorBulkBuy/README.md), which also has the player-facing
 description. It has no dependencies and saves nothing.
 
@@ -13,6 +15,7 @@ description. It has no dependencies and saves nothing.
 | `VendorBulkBuy/Box.lua` | The window, and the total in chat. |
 | `VendorBulkBuy/Core.lua` | Game events. |
 | `tests/bulkbuy_test.lua` | Loads the add-on against a WoW mock (`tests/snd_wow.lua`) and drives purchases. |
+| `media/logo.png`, `media/feature.png` | CurseForge logo and gallery image, rendered from the HTML beside them. |
 | `tools/check.sh` | Syntax check, tests, then package. |
 | `tools/package.py` | Builds `dist/VendorBulkBuy-<version>.zip`. |
 
@@ -40,7 +43,10 @@ Releases are automatic from an annotated tag on `main`:
 3. **Release addon** runs the tests and builds the zip. It publishes a GitHub Release, then uploads the same
    zip to CurseForge for WoW Forever 1.60.1. `vX.Y.Z-alpha.N` and `-beta.N` tags upload as alpha and beta files.
 
-CurseForge uploads need two things, once:
+CurseForge project: [Vendor Bulk Buyer (1898134)](https://authors.curseforge.com/#/projects/1898134/files).
+The page has a slightly different title because "Vendor Bulk Buy" was already taken there.
+
+Uploads need two things, both set up:
 
 - `## X-Curse-Project-ID: <id>` in the TOC, from the project's page on CurseForge.
 - The `CF_API_TOKEN` repository secret (CurseForge → Author Settings → API Tokens).

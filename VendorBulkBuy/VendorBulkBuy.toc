@@ -2,7 +2,8 @@
 ## Title: Vendor Bulk Buy
 ## Notes: Shift-click an item at a merchant to buy any amount, a stack at a time, and see what it cost in total.
 ## Author: tk.gg
-## Version: 1.0.0
+## Version: 1.0.1
+## X-Curse-Project-ID: 1898134
 ## IconTexture: Interface\Icons\INV_Misc_Bag_08
 ## Category: Auction & Economy
 Buy.lua
