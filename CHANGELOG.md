@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- **Fixed: your reagent bag wasn't counted.** Crafting reagents, such as thread, can now fill its empty slots and top up stacks already in it, so the box no longer says your bags are full when it has space. Other items still count only your normal bags, since the reagent bag won't take them. If you have a profession bag in that slot, it counts for the items it holds.
+- **Fixed: space in quivers and ammo pouches might not be counted** for arrows and bullets.
+
 ## 1.0.1
 
 The first release on CurseForge. The add-on works the same as 1.0.0.

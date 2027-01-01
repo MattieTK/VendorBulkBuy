@@ -66,26 +66,44 @@ local function itemIDAt(i)
     end
 end
 
--- Name, stack size and icon, or nil until the client has them.
+-- Name, stack size, icon and where it can go, or nil until the client has them.
 local function itemInfo(id)
     if not C_Item or not C_Item.GetItemInfo then return nil end
-    local name, _, _, _, _, _, _, stack, _, icon = C_Item.GetItemInfo(id)
+    local name, _, _, _, _, _, _, stack, _, icon, _, classID, _, _, _, _, reagent = C_Item.GetItemInfo(id)
     if not name then return nil end
-    return { name = name, icon = icon, stack = number(stack) and stack >= 1 and stack or nil }
+    return { name = name, icon = icon, stack = number(stack) and stack >= 1 and stack or nil,
+        classID = classID, reagent = reagent == true }
+end
+
+-- The kinds of special bag an item goes in (arrows: quivers), as bits. A bag's
+-- own family is what it holds, not where it goes, so bags count as none.
+local CONTAINER, QUIVER = 1, 11 -- Enum.ItemClass
+local function itemFamily(id, info)
+    if info.classID == CONTAINER or info.classID == QUIVER then return 0 end
+    local get = C_Item.GetItemFamily or GetItemFamily
+    local family = get and get(id)
+    return number(family) and family or 0
 end
 
 -- Units of an item your bags can still take: empty slots in bags that can
 -- hold it, plus the room left on stacks you already have. nil if unknown.
+-- The reagent bag has no family of its own and takes only crafting reagents; a
+-- profession bag in its slot has one, and goes by that like any other.
 function B:Room(id)
     local info = itemInfo(id)
     if not info or not info.stack then return nil end
     if not C_Container or not C_Container.GetContainerNumFreeSlots or not C_Container.GetContainerNumSlots then return nil end
-    local stack, family = info.stack, GetItemFamily and GetItemFamily(id) or 0
+    local stack, family = info.stack, itemFamily(id, info)
+    local reagentBag = Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag
     local room = 0
-    for bag = 0, NUM_BAG_SLOTS or 4 do
+    local function add(bag)
         local free, bagType = C_Container.GetContainerNumFreeSlots(bag)
-        local fits = not number(bagType) or bagType == 0
-            or (number(family) and bit and bit.band and bit.band(family, bagType) ~= 0)
+        local fits
+        if number(bagType) and bagType ~= 0 then
+            fits = bit and bit.band and bit.band(family, bagType) ~= 0
+        else
+            fits = bag ~= reagentBag or info.reagent
+        end
         if number(free) and free > 0 and fits then room = room + free * stack end
         for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
             local it = C_Container.GetContainerItemInfo(bag, slot)
@@ -94,6 +112,9 @@ function B:Room(id)
             end
         end
     end
+    local last = NUM_BAG_SLOTS or 4
+    for bag = 0, last do add(bag) end
+    if number(reagentBag) and reagentBag > last then add(reagentBag) end
     return room
 end
 
