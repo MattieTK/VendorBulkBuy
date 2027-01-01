@@ -15,7 +15,7 @@ description. It has no dependencies and saves nothing.
 | `VendorBulkBuy/Box.lua` | The window, and the total in chat. |
 | `VendorBulkBuy/Core.lua` | Game events. |
 | `tests/bulkbuy_test.lua` | Loads the add-on against a WoW mock (`tests/snd_wow.lua`) and drives purchases. |
-| `media/logo.png`, `media/feature.png` | CurseForge logo and gallery image, rendered from the HTML beside them. |
+| `media/logo.png`, `media/feature.png` | CurseForge logo and gallery image: Blender renders, from the scripts and page in `media/source/`. |
 | `tools/check.sh` | Syntax check, tests, then package. |
 | `tools/package.py` | Builds `dist/VendorBulkBuy-<version>.zip`. |
 
