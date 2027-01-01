@@ -22,7 +22,26 @@ local function wait(seconds)
 end
 
 local NAMES = { [2320] = "Coarse Thread", [14047] = "Runecloth", [2515] = "Sharp Arrow" }
-C_Item = { GetItemInfo = function(id) return NAMES[id], nil, 1, 1, 1, "", "", id == 2515 and 200 or 20, "", 1, 2 end }
+local AMMO, HERBS = 1, 32 -- bag families
+local CLASS = { [2515] = 6, [2101] = 11 } -- arrows; a quiver. The rest are trade goods
+NAMES[2101] = "Light Quiver"
+C_Item = {
+    GetItemInfo = function(id)
+        local class = CLASS[id] or 7
+        return NAMES[id], nil, 1, 1, 1, "", "", id == 2515 and 200 or id == 2101 and 1 or 20, "", 1, 2, class, 0, 1, 0, nil, class == 7
+    end,
+    GetItemFamily = function(id) return (id == 2515 or id == 2101) and AMMO or 0 end,
+}
+Enum = Enum or {}
+Enum.BagIndex = { ReagentBag = 5 }
+bit = bit or { band = function(a, b) -- the client's; plain Lua 5.1 has none
+    local r, p = 0, 1
+    while a > 0 and b > 0 do
+        if a % 2 == 1 and b % 2 == 1 then r = r + p end
+        a, b, p = math.floor(a / 2), math.floor(b / 2), p * 2
+    end
+    return r
+end }
 local function sells(id, price, lot, stock)
     return { id = id, info = { name = NAMES[id], price = price, stackCount = lot, numAvailable = stock, hasExtendedCost = false } }
 end
@@ -34,10 +53,16 @@ function GetMerchantItemMaxStack(i) return shop[i].id == 2515 and 200 or 20 end
 local wallet, freeSlots, buys = 100000, 20, {}
 function GetMoney() return wallet end
 function BuyMerchantItem(index, qty) buys[#buys + 1] = { index, qty } end
+-- Bags besides the backpack: [index] = { free = empty slots, family, items = { { itemID, stackCount }... } }
+local bags = {}
 C_Container = {
-    GetContainerNumSlots = function() return 0 end,
-    GetContainerItemInfo = function() end,
-    GetContainerNumFreeSlots = function(bag) return bag == 0 and freeSlots or 0, 0 end,
+    GetContainerNumSlots = function(bag) return bags[bag] and bags[bag].items and #bags[bag].items or 0 end,
+    GetContainerItemInfo = function(bag, slot) return bags[bag].items[slot] end,
+    GetContainerNumFreeSlots = function(bag)
+        if bag == 0 then return freeSlots, 0 end
+        if bags[bag] then return bags[bag].free, bags[bag].family end
+        return 0
+    end,
 }
 MerchantFrame = CreateFrame("Frame")
 MerchantFrame.selectedTab = 1
@@ -205,6 +230,34 @@ test("your bags, gold and the merchant's stock cap it", function()
     shiftClick(slots[2]); enter(20)
     assert(V.buyButton:GetText() == "Buy 5"); has(V.summary:GetText(), "all in stock")
     V:Close()
+end)
+
+test("the reagent bag counts, for what goes in it", function()
+    local thread, arrows, quiver = 2320, 2515, 2101
+    freeSlots = 3
+    assert(B:Room(thread) == 60, "no reagent bag")
+    for _, family in ipairs({ 0, false }) do -- it may report 0 or nothing
+        bags = { [5] = { free = 10, family = family or nil } }
+        assert(B:Room(thread) == 260, "3 slots in the backpack and 10 in the reagent bag")
+        assert(B:Room(arrows) == 600, "arrows don't go in it")
+    end
+    shiftClick(slots[1]); enter(200)
+    assert(V.buyButton:GetText() == "Buy 200"); assert(not V.summary:GetText():find("Only", 1, true), V.summary:GetText())
+    V:Close()
+    freeSlots = 0
+    assert(B:Room(thread) == 200 and B:Room(arrows) == 0, "only the reagent bag has space")
+    bags[5] = { free = 0, items = { { itemID = thread, stackCount = 5 }, { itemID = 14047, stackCount = 1 }, { itemID = thread, stackCount = 20 } } }
+    assert(B:Room(thread) == 15, "room on a stack already in it")
+    bags[5] = { free = 10, family = HERBS }
+    assert(B:Room(thread) == 0, "a herb bag in that slot takes only herbs")
+    bags, freeSlots = {}, 20
+end)
+
+test("quivers count for arrows", function()
+    bags, freeSlots = { [4] = { free = 6, family = AMMO } }, 1
+    assert(B:Room(2515) == 1400 and B:Room(2320) == 20)
+    assert(B:Room(2101) == 1, "a quiver doesn't go in a quiver")
+    bags, freeSlots = {}, 20
 end)
 
 test("bag items and token items keep the game's box", function()
